@@ -3,7 +3,7 @@ import SegmentConnected from "../SegmentConnected/SegmentConnected";
 import SegmentConnection from "../SegmentConnection/SegmentConnection";
 import { useSocketContext } from "../SocketHandler/SocketHandler";
 import styles from "./Index.module.css";
-import { Poppins } from "@next/font/google";
+import { Poppins } from "next/font/google";
 import { SocketHandler } from "../SocketHandler/SocketHandler";
 import { useRouter } from "next/router";
 import { useEffect, useRef } from "react";

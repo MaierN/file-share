@@ -19,3 +19,29 @@
   right: 0;
   text-align: center;
 }
+
+@keyframes animOpen {
+  from {
+    max-height: 0px;
+  }
+
+  to {
+    max-height: 2.7rem;
+  }
+}
+
+@keyframes animAppear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.animatedElement {
+  animation:
+    animOpen 0.2s ease both,
+    animAppear 0.2s ease 0.2s both;
+}

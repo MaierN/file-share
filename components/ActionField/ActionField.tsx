@@ -1,6 +1,5 @@
 import { useEffect, useState, ReactNode } from "react";
 import styles from "./ActionField.module.css";
-import { css, keyframes } from "@emotion/react";
 import { IconType } from "react-icons/lib";
 
 export default function ActionField({
@@ -46,22 +45,6 @@ export default function ActionField({
     );
   };
 
-  const appear = keyframes`
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
-    }
-  `;
-
-  const cssAppear = animate
-    ? css`
-        animation: ${appear} 0.5s ease;
-      `
-    : undefined;
-
   return (
     <span className={styles.field}>
       {IconLegend === undefined ? null : (
@@ -73,16 +56,14 @@ export default function ActionField({
       <div>
         {done ? (
           <IconActive
-            className={`${styles.icon} ${styles.iconActive}`}
-            css={cssAppear}
+            className={`${styles.icon} ${styles.iconActive} ${animate ? styles.animatedAppear : ""}`}
           />
         ) : (
           <IconPassive
             className={`${styles.icon} ${styles.iconPassive} ${
               disabled ? styles.disabled : ""
-            }`}
+            } ${animate ? styles.animatedAppear : ""}`}
             onClick={handleClick}
-            css={cssAppear}
           />
         )}
       </div>

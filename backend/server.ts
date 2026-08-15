@@ -5,8 +5,7 @@ import {
   ServerToClientEvents,
 } from "../shared/types";
 import { addEventHandler } from "./validation";
-import { addObserver, getState, mutState } from "./syncState";
-import { memoize } from "proxy-memoize";
+import { addObserver, memoize, getState, mutState } from "./syncState";
 import { RateLimiterMemory } from "rate-limiter-flexible";
 
 const rateLimiterConnectTo = new RateLimiterMemory({

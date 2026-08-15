@@ -1,7 +1,6 @@
 import CopyableField from "../../ActionField/CopyableField";
 import { FileInfo, MessageInfo } from "../../RtcHandler/RtcHandler";
 import styles from "./ElementList.module.css";
-import { css, keyframes } from "@emotion/react";
 import DownloadableField from "../../ActionField/DownloadableField";
 import { MdDescription, MdEditNote } from "react-icons/md";
 
@@ -31,34 +30,13 @@ export default function ElementList({
 }: {
   elements: (FileInfo | MessageInfo)[];
 }) {
-  const animOpen = keyframes`
-    from {
-      max-height: 0px;
-    }
-
-    to {
-      max-height: 2.7rem;
-    }
-  `;
-
-  const animAppear = keyframes`
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
-    }
-  `;
-
-  const cssAnim = css`
-    animation: ${animOpen} 0.2s ease both, ${animAppear} 0.2s ease 0.2s both;
-  `;
-
   return elements.length ? (
     <div className={styles.container}>
       {elements.map((element, idx) => (
-        <div key={element.id} css={cssAnim} className={styles.element}>
+        <div
+          key={element.id}
+          className={`${styles.element} ${styles.animatedElement}`}
+        >
           {"text" in element ? (
             <MessageElement key={element.id} messageInfo={element} />
           ) : (

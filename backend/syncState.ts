@@ -1,4 +1,3 @@
-import memoize from "proxy-memoize"; // caches state derivations
 import { produce } from "immer"; // allows to transform state in an immutable way
 import { compare, Operation } from "fast-json-patch"; // find delta between two objects
 import { Id } from "../shared/types";
@@ -42,6 +41,25 @@ function addObserver<T>(
   return () => observers.delete(observer);
 }
 
+// memoize function result
+function memoize(fn: (...args: any[]) => any) {
+  let prev: { thisArg: any; args: any[]; output: any } | null = null;
+
+  return function (this: any, ...args: any[]) {
+    if (
+      prev !== null &&
+      prev.thisArg === this &&
+      prev.args.length === args.length &&
+      prev.args.every((v, i) => Object.is(v, args[i]))
+    ) {
+      return prev.output;
+    }
+    const output = fn.apply(this, args);
+    prev = { thisArg: this, args, output };
+    return output;
+  };
+}
+
 // transforms the store and triggers observers
 function mutState(fn: (draft: Store) => void) {
   const newStore = produce(store, fn);
@@ -65,4 +83,4 @@ function getState() {
 }
 
 export type { ClientState };
-export { getState, mutState, addObserver };
+export { getState, memoize, mutState, addObserver };
