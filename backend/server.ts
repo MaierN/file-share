@@ -29,12 +29,19 @@ function generateId(): Id {
   return id;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface InterServerEvents {}
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface SocketData {}
 
 function handleClient(
-  socket: Socket<ClientToServerEvents, ServerToClientEvents, {}, SocketData>
+  socket: Socket<
+    ClientToServerEvents,
+    ServerToClientEvents,
+    InterServerEvents,
+    SocketData
+  >,
 ) {
   const clientId = generateId();
   console.log(`client ${clientId} connected`);
@@ -76,7 +83,7 @@ function handleClient(
 
     try {
       await rateLimiterConnectTo.consume(socket.handshake.address);
-    } catch (e) {
+    } catch (_e) {
       console.error("rate limit exceeded");
       socket.emit("showMessage", {
         type: "error",
@@ -149,7 +156,7 @@ function handleClient(
     console.log("connection established");
   });
 
-  addEventHandler(socket, "disconnectFrom", (a) => {
+  addEventHandler(socket, "disconnectFrom", (_a) => {
     console.log(`client ${clientId} wants to disconnect`);
 
     const client = getState().connectedClients[clientId];

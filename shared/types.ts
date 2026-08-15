@@ -19,8 +19,8 @@ interface ServerToClientEvents {
 
 type ClientToServerEvents = {
   [EventName in keyof typeof validators]: (
-    arg: Untrusted<z.infer<typeof validators[EventName]>>
+    arg: Untrusted<z.infer<(typeof validators)[EventName]>>,
   ) => void;
 };
 
-export type { Id, ServerToClientEvents, ClientToServerEvents };
+export type { Id, ServerToClientEvents, ClientToServerEvents, ServerMessage };

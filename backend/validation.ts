@@ -5,7 +5,7 @@ import {
   Id,
   ServerToClientEvents,
 } from "../shared/types";
-import { SocketData } from "./server";
+import { InterServerEvents, SocketData } from "./server";
 
 type Untrusted<T> = T | { __brand: "UNTRUSTED" };
 
@@ -30,12 +30,16 @@ function validateEvent<EventName extends keyof typeof validators>(
 }
 
 function addEventHandler<EventName extends keyof typeof validators>(
-  socket: Socket<ClientToServerEvents, ServerToClientEvents, {}, SocketData>,
+  socket: Socket<
+    ClientToServerEvents,
+    ServerToClientEvents,
+    InterServerEvents,
+    SocketData
+  >,
   name: EventName,
   callback: (arg: z.infer<(typeof validators)[EventName]>) => void,
 ) {
-  // maybe create issue on socket.io
-  // @ts-expect-error
+  // @ts-expect-error maybe create issue on socket.io
   socket.on(name, (arg: any) => {
     const res = validateEvent(name, arg);
     if (res.success) {

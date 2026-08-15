@@ -8,7 +8,6 @@ import {
   ReactNode,
   useMemo,
 } from "react";
-import useEffectOnce from "../../hooks/useEffectOnce";
 import { useSocketContext } from "../SocketHandler/SocketHandler";
 import LoadingIndicator from "../LoadingIndicator/LoadingIndicator";
 
@@ -68,8 +67,8 @@ function RtcHandler({ children }: { children: ReactNode }) {
 
   const peerConnection = useRef<RTCPeerConnection | undefined>(undefined);
 
-  useEffectOnce(() => {
-    peerConnection.current = new RTCPeerConnection({
+  useEffect(() => {
+    const pc = new RTCPeerConnection({
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun.stunprotocol.org:3478" },
@@ -91,9 +90,10 @@ function RtcHandler({ children }: { children: ReactNode }) {
         },
       ],
     });
-  });
+    peerConnection.current = pc;
 
-  useEffectOnce(() => {
+    let cancelled = false;
+
     function handleControlMessage(message: ControlMessage) {
       const actions: { [key: string]: any } = {
         ready: () => setReady(true),
@@ -158,11 +158,12 @@ function RtcHandler({ children }: { children: ReactNode }) {
       channel.onerror = (e) => console.log("file channel error:", e);
     }
 
-    peerConnection.current!.onicecandidate = (e) => {
+    pc.onicecandidate = (e) => {
+      if (cancelled) return;
       socket.emit("rtcIceCandidate", JSON.stringify(e.candidate));
     };
 
-    peerConnection.current!.ondatachannel = (e) => {
+    pc.ondatachannel = (e) => {
       if (e.channel.label === "control") {
         handleControlChannel(e.channel);
       } else {
@@ -171,49 +172,58 @@ function RtcHandler({ children }: { children: ReactNode }) {
     };
 
     if (connectedTo.isMaster) {
-      const controlChannel =
-        peerConnection.current!.createDataChannel("control");
+      const controlChannel = pc.createDataChannel("control");
 
       handleControlChannel(controlChannel);
 
-      peerConnection.current!.createOffer().then((description) => {
-        peerConnection.current!.setLocalDescription(description).then(() => {
-          socket.emit("rtcDescription", JSON.stringify(description));
-
-          console.log("master sent local description:", description);
-        });
+      pc.setLocalDescription().then(() => {
+        if (cancelled) return;
+        socket.emit("rtcDescription", JSON.stringify(pc.localDescription));
+        console.log("master sent local description:", pc.localDescription);
       });
     }
-  });
+
+    return () => {
+      cancelled = true;
+      pc.close();
+      peerConnection.current = undefined;
+    };
+  }, [socket, connectedTo.isMaster]);
 
   useEffect(() => {
     if (connectedTo.otherRtcDescription === undefined) return;
+    if (peerConnection.current === undefined) return;
+    const pc = peerConnection.current;
+
+    let cancelled = false;
 
     console.log("setting remote description:", connectedTo.otherRtcDescription);
 
-    peerConnection
-      .current!.setRemoteDescription(
-        JSON.parse(connectedTo.otherRtcDescription)
-      )
-      .then(() => {
+    pc.setRemoteDescription(JSON.parse(connectedTo.otherRtcDescription)).then(
+      () => {
         if (connectedTo.isMaster) return;
 
-        peerConnection.current!.createAnswer().then((answer) => {
-          peerConnection.current!.setLocalDescription(answer).then(() => {
+        pc.createAnswer().then((answer) => {
+          pc.setLocalDescription(answer).then(() => {
+            if (cancelled) return;
             socket.emit("rtcDescription", JSON.stringify(answer));
-
             console.log("slave sent local description:", answer);
           });
         });
-      });
+      },
+    );
+
+    return () => {
+      cancelled = true;
+    };
   }, [connectedTo.isMaster, connectedTo.otherRtcDescription, socket]);
 
   useEffect(() => {
     if (connectedTo.otherLastIceCandidate === undefined) return;
+    if (peerConnection.current === undefined) return;
+    const pc = peerConnection.current;
 
-    peerConnection.current!.addIceCandidate(
-      JSON.parse(connectedTo.otherLastIceCandidate)
-    );
+    pc.addIceCandidate(JSON.parse(connectedTo.otherLastIceCandidate));
     console.log("added ice candidate:", connectedTo.otherLastIceCandidate);
   }, [connectedTo.otherLastIceCandidate]);
 
@@ -231,12 +241,15 @@ function RtcHandler({ children }: { children: ReactNode }) {
       setTextMessages((prev) => [...prev, message.data]);
       messageCountRef.current += 2;
     },
-    [controlChannel]
+    [controlChannel],
   );
 
   const sendFile = useCallback((file: File) => {
-    const channel = peerConnection.current!.createDataChannel(
-      "file-" + messageCountRef.current
+    if (peerConnection.current === undefined) return;
+    const pc = peerConnection.current;
+
+    const channel = pc.createDataChannel(
+      "file-" + messageCountRef.current,
     ) as FileChannel;
     messageCountRef.current += 2;
     channel.binaryType = "arraybuffer";
@@ -275,7 +288,7 @@ function RtcHandler({ children }: { children: ReactNode }) {
             }));
 
             resolve();
-          })
+          }),
         );
         if (fileDataReady.length >= 20) {
           await Promise.all(fileDataReady);
@@ -319,10 +332,10 @@ function RtcHandler({ children }: { children: ReactNode }) {
         .concat(
           textMessages,
           Object.values(receivingChannels).map((channel) => channel.fileInfo),
-          Object.values(sendingChannels).map((channel) => channel.fileInfo)
+          Object.values(sendingChannels).map((channel) => channel.fileInfo),
         )
         .sort((a, b) => b.timeAdded - a.timeAdded),
-    [receivingChannels, sendingChannels, textMessages]
+    [receivingChannels, sendingChannels, textMessages],
   );
 
   if (!ready) return <LoadingIndicator />;

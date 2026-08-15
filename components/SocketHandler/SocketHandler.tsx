@@ -1,30 +1,28 @@
 import {
   useEffect,
   ReactNode,
-  useRef,
   useState,
   createContext,
   useContext,
+  useEffectEvent,
 } from "react";
 import { flushSync } from "react-dom";
 import { Socket } from "socket.io-client";
 import io from "socket.io-client";
 import {
   ClientToServerEvents,
-  Id,
   ServerToClientEvents,
+  ServerMessage,
 } from "../../shared/types";
 import LoadingIndicator from "../LoadingIndicator/LoadingIndicator";
 import { ClientState } from "../../backend/syncState";
 import { produce } from "immer";
-import { applyPatch } from "fast-json-patch";
+import { applyPatch, Operation } from "fast-json-patch";
 import { toast } from "react-toastify";
 import { useRouter } from "next/router";
-import useEffectOnce from "../../hooks/useEffectOnce";
 
 const SocketContext = createContext<
   | {
-      connected: boolean;
       serverState: ClientState;
       socket: Socket<ServerToClientEvents, ClientToServerEvents>;
     }
@@ -40,87 +38,88 @@ function useSocketContext() {
 }
 
 function SocketHandler({ children }: { children: ReactNode }) {
-  const socket = useRef<
+  const [socket, setSocket] = useState<
     Socket<ServerToClientEvents, ClientToServerEvents> | undefined
   >(undefined);
-  const [connected, setConnected] = useState<boolean>(false);
   const [serverState, _setServerState] = useState<ClientState | undefined>(
-    undefined
+    undefined,
   );
   const router = useRouter();
 
-  useEffectOnce(() => {
+  const redirectToPath = useEffectEvent((path: string) => {
+    console.log("redirecting to", path);
+    router.replace(path);
+  });
+
+  useEffect(() => {
+    console.log("waking up server...");
+    fetch("/api/socket");
+  }, []);
+
+  useEffect(() => {
     function setServerState(arg: Parameters<typeof _setServerState>[0]) {
       flushSync(() => {
         _setServerState(arg);
       });
     }
 
-    async function connect() {
-      console.log("connecting...");
+    console.log("connecting...");
+    const sock = io();
 
-      await fetch("/api/socket");
-      socket.current = io();
-
-      socket.current.on("connect", () => {
+    const eventHandlers = {
+      connect: () => {
         console.log("connected");
-        setConnected(true);
-      });
-
-      socket.current.on("disconnect", () => {
+        setSocket(sock);
+      },
+      disconnect: () => {
         console.log("disconnected");
-        setConnected(false);
-      });
-
-      socket.current.on("initState", (state) => {
+        setSocket(undefined);
+      },
+      initState: (state: ClientState) => {
         console.log("initState", state);
         setServerState(state);
-      });
-
-      socket.current.on("diffState", (diff) => {
+      },
+      diffState: (diff: Operation[]) => {
         setServerState((prevState) =>
           produce(prevState, (draft: any) => {
             applyPatch(draft, diff);
-          })
+          }),
         );
-      });
-
-      socket.current.on("showMessage", (message) => {
+      },
+      showMessage: (message: ServerMessage) => {
         console.log("showMessage:", message.type, message.text);
         if (message.type === "error") {
           toast.error(message.text);
         } else {
           toast.info(message.text);
         }
-      });
+      },
+      redirect: redirectToPath,
+    };
 
-      socket.current.on("redirect", (path: string) => {
-        console.log("redirecting to", path);
-        router.replace(path);
-      });
+    for (const [event, handler] of Object.entries(eventHandlers)) {
+      sock.on(event, handler);
     }
-    const f = connect();
 
     return () => {
-      f.then(() => {
-        console.log("disconnecting...");
-        socket.current?.disconnect();
-      });
+      console.log("disconnecting...");
+      for (const [event, handler] of Object.entries(eventHandlers)) {
+        sock.off(event, handler);
+      }
+      sock.disconnect();
     };
-  });
+  }, []);
 
   useEffect(() => {
     console.log("serverState:", serverState);
   }, [serverState]);
 
-  if (!connected || socket.current === undefined || serverState === undefined) {
+  if (socket === undefined || serverState === undefined) {
     return <LoadingIndicator />;
   }
 
   return (
-    <SocketContext.Provider
-      value={{ connected, serverState, socket: socket.current }}
-    >
+    <SocketContext.Provider value={{ serverState, socket }}>
       {children}
     </SocketContext.Provider>
   );

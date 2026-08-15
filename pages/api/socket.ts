@@ -2,13 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import type { Server as HTTPServer } from "http";
 import type { Socket as NetSocket } from "net";
 import { Server as IOServer } from "socket.io";
-import { handleClient, SocketData } from "../../backend/server";
-import type { InterServerEvents } from "../../backend/server";
-import {
-  ClientToServerEvents,
-  Id,
-  ServerToClientEvents,
-} from "../../shared/types";
+import { handleClient, SocketData, InterServerEvents } from "../../backend/server";
+import { ClientToServerEvents, ServerToClientEvents } from "../../shared/types";
 
 interface SocketServer extends HTTPServer {
   io?: IOServer | undefined;
@@ -35,7 +30,7 @@ export default function handler(
   const io = new IOServer<
     ClientToServerEvents,
     ServerToClientEvents,
-    {},
+    InterServerEvents,
     SocketData
   >(res.socket.server);
   res.socket.server.io = io;

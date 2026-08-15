@@ -32,7 +32,7 @@ export default function ElementList({
 }) {
   return elements.length ? (
     <div className={styles.container}>
-      {elements.map((element, idx) => (
+      {elements.map((element) => (
         <div
           key={element.id}
           className={`${styles.element} ${styles.animatedElement}`}
