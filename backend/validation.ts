@@ -22,15 +22,17 @@ const validators = {
 
 function validateEvent<EventName extends keyof typeof validators>(
   eventName: EventName,
-  data: Untrusted<z.infer<typeof validators[EventName]>>
-): ValidationResult<z.infer<typeof validators[EventName]>> {
-  return validators[eventName].safeParse(data);
+  data: Untrusted<z.infer<(typeof validators)[EventName]>>,
+): ValidationResult<z.infer<(typeof validators)[EventName]>> {
+  return validators[eventName].safeParse(data) as ValidationResult<
+    z.infer<(typeof validators)[EventName]>
+  >;
 }
 
 function addEventHandler<EventName extends keyof typeof validators>(
   socket: Socket<ClientToServerEvents, ServerToClientEvents, {}, SocketData>,
   name: EventName,
-  callback: (arg: z.infer<typeof validators[EventName]>) => void
+  callback: (arg: z.infer<(typeof validators)[EventName]>) => void,
 ) {
   // maybe create issue on socket.io
   // @ts-expect-error
@@ -41,7 +43,7 @@ function addEventHandler<EventName extends keyof typeof validators>(
     } else {
       console.error(
         `error while validating ${name} with input ${JSON.stringify(arg)}:`,
-        res.error
+        res.error,
       );
     }
   });

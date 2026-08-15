@@ -1,7 +1,9 @@
+node_modules
+.next/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+.git/
 Dockerfile
 .dockerignore
-node_modules
-npm-debug.log
 README.md
-.next
-.git

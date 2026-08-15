@@ -16,7 +16,7 @@ import {
 } from "../../shared/types";
 import LoadingIndicator from "../LoadingIndicator/LoadingIndicator";
 import { ClientState } from "../../backend/syncState";
-import produce from "immer";
+import { produce } from "immer";
 import { applyPatch } from "fast-json-patch";
 import { toast } from "react-toastify";
 import { useRouter } from "next/router";
@@ -79,7 +79,7 @@ function SocketHandler({ children }: { children: ReactNode }) {
 
       socket.current.on("diffState", (diff) => {
         setServerState((prevState) =>
-          produce(prevState, (draft) => {
+          produce(prevState, (draft: any) => {
             applyPatch(draft, diff);
           })
         );
