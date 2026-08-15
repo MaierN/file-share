@@ -72,21 +72,26 @@ function RtcHandler({ children }: { children: ReactNode }) {
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun.stunprotocol.org:3478" },
-        { urls: "stun:relay.metered.ca:80" },
+        { urls: "stun:stun.relay.metered.ca:80" },
         {
-          urls: "turn:relay.metered.ca:80",
-          username: "8abe596f7037054963790fd7",
-          credential: "kWTnzEsD2UHkG+Wm",
+          urls: "turn:global.relay.metered.ca:80",
+          username: "00f863c7aa314a2d02a61e31",
+          credential: "uuQOJ8WoR0vi3a03",
         },
         {
-          urls: "turn:relay.metered.ca:443",
-          username: "8abe596f7037054963790fd7",
-          credential: "kWTnzEsD2UHkG+Wm",
+          urls: "turn:global.relay.metered.ca:80?transport=tcp",
+          username: "00f863c7aa314a2d02a61e31",
+          credential: "uuQOJ8WoR0vi3a03",
         },
         {
-          urls: "turn:relay.metered.ca:443?transport=tcp",
-          username: "8abe596f7037054963790fd7",
-          credential: "kWTnzEsD2UHkG+Wm",
+          urls: "turn:global.relay.metered.ca:443",
+          username: "00f863c7aa314a2d02a61e31",
+          credential: "uuQOJ8WoR0vi3a03",
+        },
+        {
+          urls: "turns:global.relay.metered.ca:443?transport=tcp",
+          username: "00f863c7aa314a2d02a61e31",
+          credential: "uuQOJ8WoR0vi3a03",
         },
       ],
     });
